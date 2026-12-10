@@ -1,0 +1,24 @@
+PARCOURS D'APPEL AVOCATS : brancher la page sur ton Google Sheets (5 minutes, une seule fois)
+
+Le fichier « Parcours appel avocats.html » lit ton Google Sheets « Prospection Avocats par offre »
+toutes les 30 secondes et y écrit le statut et la couleur à la fin de chaque appel.
+Pour ça, il passe par un petit script Google qui tourne sur TON compte Google.
+
+1. Ouvre ton Google Sheets « Prospection Avocats par offre ».
+2. Menu Extensions > Apps Script.
+3. Efface tout le contenu du fichier Code.gs, puis colle tout le contenu de script-google/Code.gs. Enregistre (icône disquette).
+4. En haut à droite : Déployer > Nouveau déploiement.
+   - Roue dentée « Sélectionner le type » : Application Web.
+   - Exécuter en tant que : Moi.
+   - Qui peut accéder : Tout le monde.
+   - Déployer, puis Autoriser l'accès avec ton compte Google.
+     (Google affiche « Google n'a pas validé cette application » : Paramètres avancés > Accéder au projet.)
+5. Copie l'« URL de l'application Web » (elle finit par /exec).
+6. Ouvre config.js avec le Bloc-notes, colle l'URL entre les guillemets de API_URL, enregistre.
+7. Double-clique sur « Parcours appel avocats.html ». En haut : « Google Sheets en direct : … prospects ».
+
+Sécurité : l'adresse /exec ne marche qu'avec le code TOKEN, qui est le même dans config.js et dans Code.gs.
+Ne partage pas config.js. Pour changer le code, modifie-le aux deux endroits, puis Déployer > Gérer les déploiements > modifier > Nouvelle version.
+
+Si tu modifies Code.gs plus tard : Déployer > Gérer les déploiements > crayon > Version : Nouvelle version. L'adresse /exec reste la même.
+Les 4 fichiers doivent rester ensemble dans le même dossier.
