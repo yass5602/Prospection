@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours d'appel avocats</title>
+<meta name="description" content="Cold call des avocats de l'offre Essentielle, branché sur le Google Sheets de prospection.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
+<style>
+/* VOICE: le modèle de l'utilisateur, gardé tel quel (crème, noir, or).
+   IDEA: une fiche d'appel posée sur le bureau, la liste des maîtres à appeler.
+   PICTURE: la liste elle-même, chaque ligne portant la couleur du Google Sheets.
+   COLOUR and TYPE: crème, noir, or + les 5 couleurs du Sheets. IBM Plex Sans, Cormorant pour les titres.
+   LAYOUT: une colonne de 720px, onglets en haut. */
+:root{--noir:#1F1C17;--creme:#F4ECDC;--or:#B8954A;--orf:#6E521C;--txt:#1F1C17;--txt2:#4A443B;--txt3:#7A7166;--line:#e3d8c2;
+--vert:#00B050;--bleu:#00B0F0;--orange:#FAC090;--rouge:#FF0000;--jaune:#FFFF00;--ok:#3f9a4a;--stop:#9a3f3f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--creme);color:var(--txt);font-family:"IBM Plex Sans",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:720px;margin:0 auto;padding:14px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:26px;margin:0}
+h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:22px;margin:22px 0 8px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:none;background:none;padding:8px 12px;border-radius:8px;font-size:15px;color:var(--txt2)}
+.tabs button.on{background:var(--noir);color:var(--creme)}
+.sync{font-size:13px;color:var(--txt3);margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sync.err{color:var(--stop)}
+.sync button{border:none;background:none;color:var(--txt2);text-decoration:underline;font-size:13px;padding:0}
+.rail{display:flex;gap:4px;margin:14px 0 18px}
+.rail div{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.rail div.on{background:var(--or)}.rail div.done{background:var(--orf)}
+.who{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.who b{font-size:18px}
+.who .vl{font-size:14px;color:var(--txt2)}
+.tel{display:inline-flex;align-items:center;gap:8px;background:var(--noir);color:var(--creme);text-decoration:none;border-radius:10px;padding:10px 14px;font-size:17px;font-weight:600;white-space:nowrap}
+.cur{font-size:13px;color:var(--txt2);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.step{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pip{display:inline-flex;gap:3px}.pip i{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block}.pip i.f{background:var(--stop)}
+.say{background:var(--noir);color:var(--creme);border-radius:14px;padding:20px 22px;font-size:22px;line-height:1.4}
+.say small{display:block;font-size:12px;color:var(--or);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.tip{margin:10px 2px 0;font-size:14px;color:var(--txt2)}
+.ask{margin:20px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3)}
+.btns{display:grid;gap:8px}
+button{font:inherit;cursor:pointer}
+.b{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:10px;padding:13px 16px;font-size:17px;color:var(--txt)}
+.b .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.b.good{border-color:var(--ok)}.b.good .dot{background:var(--ok)}
+.b.obj{border-color:#e0b9a0}.b.obj .dot{background:#e0823d}
+.b.stop{border-color:#d8b4b4}.b.stop .dot{background:var(--stop)}
+.b.neu .dot{background:var(--txt3)}
+.notes{margin-top:20px}
+textarea,input[type=text],input[type=datetime-local],input[type=time],input[type=search]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--txt)}
+textarea{min-height:60px;resize:vertical}
+label.f{display:block;font-size:13px;color:var(--txt2);margin:12px 0 4px}
+.end{border-radius:14px;padding:20px 22px;font-size:24px;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;color:var(--noir)}
+.checks{margin:14px 0;display:grid;gap:8px}
+.checks label{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:12px 14px;font-size:16px;border:2px solid var(--line)}
+.checks input{width:20px;height:20px;accent-color:var(--ok)}
+.big{background:var(--or);color:var(--noir);border:none;border-radius:10px;padding:14px 18px;font-size:17px;font-weight:600;width:100%;margin-top:14px}
+.big.alt{background:#fff;border:2px solid var(--noir);margin-top:8px}
+.big:disabled{opacity:.4;cursor:default}
+.err{color:var(--stop);font-size:14px;margin-top:10px}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-top:22px;flex-wrap:wrap}
+.ghost{background:none;border:none;color:var(--txt3);font-size:14px;text-decoration:underline;padding:6px 0}
+.list{display:grid;gap:6px;margin-top:10px}
+.m{display:grid;grid-template-columns:10px 1fr auto;gap:12px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;color:var(--txt)}
+.m.here{border-color:var(--noir)}
+.m .bar{width:10px;align-self:stretch;border-radius:4px;background:var(--line)}
+.m .nm{font-size:16px;font-weight:600}.m .vl{font-size:13px;color:var(--txt3)}
+.badge{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--line);color:var(--txt2);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.filters button{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:14px;color:var(--txt2)}
+.filters button.on{border-color:var(--noir);color:var(--txt)}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.15)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.kpi div{background:#fff;border-radius:10px;padding:12px;border:2px solid var(--line);border-top-width:6px}
+.kpi b{display:block;font-size:26px}.kpi span{font-size:13px;color:var(--txt2)}
+.resume{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:2px solid var(--noir);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:15px}
+.resume button{background:var(--noir);color:var(--creme);border:none;border-radius:8px;padding:8px 12px;font-size:14px}
+.bars{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:170px 1fr 34px;gap:8px;align-items:center;font-size:14px}
+.row .tr{background:var(--line);border-radius:4px;height:14px;overflow:hidden}.row .tr i{display:block;height:100%;background:var(--or)}
+.log{display:grid;gap:8px}
+.log .e{background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;border-left-width:8px}
+.log .e .h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.log .e p{margin:6px 0 0;color:var(--txt2);white-space:pre-wrap}
+.empty{color:var(--txt3);font-size:15px;margin-top:12px}
+.dom{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:20px;color:#fff;background:var(--dc);vertical-align:2px;white-space:nowrap}
+.fiche{background:#fff;border:2px solid var(--line);border-top:8px solid var(--dc);border-radius:14px;padding:16px 18px;margin-top:14px}
+.domhead{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:30px;color:var(--dc);margin:6px 0 10px;line-height:1.1}
+.domhead small{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);font-weight:400}
+.fd{margin:0;display:grid;gap:10px}.fd dt{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3)}.fd dd{margin:2px 0 0;font-size:15px;line-height:1.45}
+select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--txt)}
+.tel.big2{display:flex;justify-content:center;margin-top:14px;font-size:17px;padding:14px;white-space:normal;text-align:center}
+.say .alt{display:block;font-size:12px;color:var(--or);letter-spacing:.08em;text-transform:uppercase;margin:4px 0 6px}
+.say .or{font-size:13px;color:var(--or);font-style:italic}
+.say i{color:#bdb29c;font-size:16px}
+.say{font-size:20px}
+@media (max-width:420px){.say{font-size:19px;padding:16px 18px}.b{font-size:16px}h1{font-size:22px}.row{grid-template-columns:120px 1fr 30px}.badge{max-width:120px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Parcours d'appel · Avocats</h1>
+    <nav class="tabs"><button data-t="appel" class="on">Appeler</button><button data-t="journal">Journal</button><button data-t="stats">Stats</button></nav>
+  </header>
+  <div class="sync" id="sync"><span id="synctxt">Connexion au Google Sheets…</span></div>
+  <main id="app"><p class="empty">Chargement des prospects depuis l'onglet « Offre 1 Essentielle »…</p></main>
+</div>
+<script src="config.js"></script>
+<script id="scripts" type="application/json">{"generaliste": {"label": "Généraliste", "hook": "pour un litige à V. Comme quelqu'un qui a un problème et ne sait pas à qui s'adresser.", "personne": "quelqu'un qui a un problème juridique et ne sait pas à qui s'adresser", "maintenant": "« Et je vous appelle maintenant, parce qu'après les fêtes, beaucoup de gens s'occupent enfin du problème qu'ils repoussent depuis des mois. Et la première chose qu'ils font, c'est chercher sur leur téléphone. »", "monde": "quelqu'un de V avec un problème juridique tape “avocat V”", "urgence": "« Les gens ne cherchent pas trois avocats. Ils tapent leur problème, et ils appellent le premier qui répond. »", "promesse": "des gens de V qui vous appellent avec leur problème, au lieu de passer par un annuaire", "q2": "« Quels sont les dossiers qui font l'essentiel de votre activité ? »", "q3": "« Et quel type de dossiers vous aimeriez développer cette année ? »", "verrou": "", "pourquoi": "après les fêtes, beaucoup de gens s'attaquent aux problèmes qu'ils ont repoussés ; c'est un argument de bon sens, sans chiffre.", "asavoir": "Un généraliste sans site est souvent le cas le plus simple : il ne s'attend pas à être trouvé. Pendant les trois questions, repère ses deux ou trois domaines dominants : ce sont eux que le site mettra en avant.", "obj": ["« Je fais un peu de tout. »", "« C'est justement pour ça : les gens ne savent pas que vous pouvez les aider. Quels dossiers vous voulez plus souvent ? »", "« Le site met ces domaines-là en avant. Je vous le montre ce soir ou demain ? »"], "internet": "« Je vous montre ce que ça donne. Ce soir ou demain ? »", "dom_court": "un domaine dominant"}, "famille": {"label": "Famille / divorce", "hook": "pour un divorce à V. Comme quelqu'un qui vient de décider de se séparer.", "personne": "quelqu'un qui vient de décider de se séparer", "maintenant": "« Et je vous appelle maintenant, parce que janvier, c'est le mois où les demandes de divorce explosent, juste après les fêtes. Chaque année, les recherches “divorce” atteignent leur pic en janvier. Et ces recherches, elles se font sur un téléphone. »", "monde": "un parent de V qui veut se séparer tape “avocat divorce V”", "urgence": "« Et depuis 2017, pour un divorce à l'amiable, chacun des deux époux doit avoir son propre avocat. Celui qui cherche en second prend celui qu'il trouve. »", "promesse": "des parents de V qui vous appellent avant que l'autre ait déjà choisi son avocat", "q2": "« Le droit de la famille, c'est bien l'essentiel de votre activité ? »", "q3": "« Vous faites aussi le divorce à l'amiable, ou plutôt le contentieux ? »", "verrou": ", surtout avec les audiences devant le JAF", "pourquoi": "janvier, pic annuel des demandes de divorce et des recherches « divorce » sur Google, juste après les fêtes.", "asavoir": "On est en décembre : c'est le meilleur moment de l'année pour cet appel, avant le pic de janvier. Le dire tel quel : « si on le met en ligne avant janvier, vous êtes là au moment où les gens cherchent ».", "obj": ["« Je travaille beaucoup à l'aide juridictionnelle. »", "« C'est souvent le cas en droit de la famille. Et les dossiers à honoraires, aujourd'hui, ils vous trouvent comment ? »", "« C'est à ça que sert le site : faire venir ceux qui choisissent leur avocat sur leur téléphone. Ce soir ou demain ? »"], "internet": "« Ils se séparent, ils cherchent “divorce” sur leur téléphone. Je vous montre ce que ça donne. Ce soir ou demain ? »", "dom_court": "la famille"}, "penal": {"label": "Pénal", "hook": "pour une garde à vue à V. Comme quelqu'un dont le frère vient d'être arrêté.", "personne": "quelqu'un dont un proche vient d'être placé en garde à vue", "maintenant": "« Et je vous appelle maintenant, parce qu'en pénal, personne ne cherche un avocat à l'avance. On le cherche le soir même, quand un proche est en garde à vue. Sur son téléphone, dans le couloir du commissariat. »", "monde": "la famille de quelqu'un en garde à vue à V tape “avocat pénaliste V”", "urgence": "« Pendant une garde à vue, personne ne compare trois avocats. On appelle le premier qui répond. »", "promesse": "des familles de V qui vous appellent la nuit de la garde à vue, avant l'audience, pas après", "q2": "« Le pénal, c'est bien l'essentiel de votre activité ? »", "q3": "« Vous prenez les urgences, le soir ou le week-end ? »", "verrou": ", surtout avec les comparutions immédiates", "pourquoi": "en pénal, la recherche se fait dans l'urgence, le soir même ; l'avocat qu'on trouve en premier est celui qu'on appelle.", "asavoir": "Ne jamais promettre une issue de procédure ni écrire « acquittement garanti » ou des statistiques de relaxe : c'est une promesse de résultat, interdite. Le site parle de disponibilité et de méthode.", "obj": ["« Je fais surtout des commissions d'office. »", "« C'est souvent comme ça que démarre un pénaliste. Et les dossiers choisis, à honoraires, ils vous trouvent comment ? »", "« C'est à ça que sert le site : que les familles vous choisissent vous. Ce soir ou demain ? »"], "internet": "« Leur famille, si. C'est elle qui cherche l'avocat pendant la garde à vue. Je vous montre ? Ce soir ou demain ? »", "dom_court": "le pénal"}, "travail": {"label": "Travail / social", "hook": "pour un licenciement à V. Comme un salarié qui vient de recevoir sa convocation à l'entretien préalable.", "personne": "un salarié qui vient de recevoir sa convocation à l'entretien préalable", "maintenant": "« Et je vous appelle maintenant, parce que depuis janvier, la rupture conventionnelle coûte plus cher aux employeurs : la contribution est passée de 30 à 40 %. Plus de séparations risquent de finir en conflit. Et ces salariés-là, ils cherchent un avocat sur leur téléphone. »", "monde": "un salarié de V qui vient d'être licencié tape “avocat licenciement V”", "urgence": "« Un salarié a un an pour contester son licenciement. Mais son avocat, il le choisit dans la semaine. »", "promesse": "des salariés de V qui vous appellent avec leur lettre de licenciement en photo dans leur téléphone", "q2": "« Le droit du travail, c'est bien l'essentiel de votre activité ? »", "q3": "« Vous défendez plutôt les salariés, ou les employeurs ? »", "verrou": ", surtout avec les prud'hommes", "pourquoi": "depuis le 1er janvier 2026, la contribution patronale sur les indemnités de rupture conventionnelle est passée de 30 % à 40 % (LFSS 2026, art. 15).", "asavoir": "Si l'avocat défend les employeurs, retourne l'argument : « les employeurs aussi cherchent un avocat avant de licencier, maintenant que la rupture conventionnelle coûte plus cher ». Le hook reste vrai, la scène change.", "obj": ["« Mes clients viennent des syndicats. »", "« C'est un vrai réseau. Et les salariés qui ne sont pas syndiqués, ils vous trouvent comment ? »", "« C'est à ça que sert le site : ceux qui ne connaissent personne. Ce soir ou demain ? »"], "internet": "« Un salarié licencié tape “licenciement abusif” sur son téléphone. Je vous montre ce qu'il trouve. Ce soir ou demain ? »", "dom_court": "le travail"}, "affaires": {"label": "Affaires / sociétés", "hook": "pour un litige commercial à V. Comme un chef d'entreprise avec un gros client qui ne paie pas.", "personne": "un chef d'entreprise avec un gros client qui ne paie pas", "maintenant": "« Et je vous appelle maintenant, parce qu'en 2025, il y a eu plus de 68 000 défaillances d'entreprises en France, et chez les PME, c'est nettement au-dessus de la moyenne d'avant Covid. Les dirigeants qui sentent venir la difficulté cherchent un avocat. Sur leur téléphone, entre deux rendez-vous. »", "monde": "un gérant de V avec un impayé ou un associé qui part tape “avocat droit des affaires V”", "urgence": "« Un dirigeant en difficulté ne cherche pas trois semaines : plus il attend, moins il a de solutions. »", "promesse": "des chefs d'entreprise de V qui vous appellent avant que la trésorerie ne lâche, pas après", "q2": "« Le droit des affaires, c'est bien l'essentiel de votre activité ? »", "q3": "« Vous travaillez plutôt avec des TPE, ou des PME plus structurées ? »", "verrou": "", "pourquoi": "68 602 défaillances d'entreprises en 2025 (+3,6 %) ; pour les PME, ETI et grandes entreprises, +68 % par rapport à la moyenne 2010-2019 (Banque de France).", "asavoir": "Un chef d'entreprise vérifie un avocat en ligne avant de l'appeler, même recommandé. L'argument du site sérieux pèse plus ici que la recherche « en urgence » : insiste sur ce qu'il voit quand il tape le nom du cabinet.", "obj": ["« Mes clients viennent de mon expert-comptable. »", "« C'est le meilleur apporteur. Et quand l'expert-comptable donne votre nom, le client tombe sur quoi en le tapant ? »", "« Le site, c'est pour que la recommandation se transforme en appel. Ce soir ou demain ? »"], "internet": "« Un dirigeant vérifie toujours un nom avant d'appeler. Je vous montre ce qu'il voit. Ce soir ou demain ? »", "dom_court": "les affaires"}, "immobilier": {"label": "Immobilier / construction", "hook": "pour des malfaçons à V. Comme quelqu'un qui vient de découvrir des fissures dans sa maison neuve.", "personne": "quelqu'un qui vient de découvrir des malfaçons dans sa maison neuve", "maintenant": "« Et je vous appelle maintenant, parce que depuis 2025, les logements classés G ne peuvent plus être mis en location, et les F suivent en 2028. Bailleurs, locataires, acheteurs : tout le monde a des questions, et des litiges. Et ces questions, ils les tapent sur leur téléphone. »", "monde": "un propriétaire de V avec des malfaçons ou un locataire qui ne paie plus tape “avocat immobilier V”", "urgence": "« Un propriétaire qui découvre des fissures ne compare pas dix cabinets. Il appelle celui qui sort en premier. »", "promesse": "des propriétaires de V qui vous appellent avec le rapport d'expertise ou le bail en photo dans leur téléphone", "q2": "« L'immobilier, c'est bien l'essentiel de votre activité ? »", "q3": "« Plutôt côté propriétaires, locataires, ou copropriétés ? »", "verrou": "", "pourquoi": "depuis le 1er janvier 2025, les logements classés G au DPE sont interdits à la mise en location ; les F le seront au 1er janvier 2028 et les E en 2034 (loi Climat et Résilience).", "asavoir": "Selon le cabinet, adapte la scène du hook : malfaçons pour un avocat de la construction, loyer impayé ou DPE pour un avocat des baux, charges et syndic pour la copropriété.", "obj": ["« Je travaille avec les agences et les syndics. »", "« C'est un bon canal. Et les particuliers, ils vous trouvent comment ? »", "« Le site, c'est pour ceux qui n'ont pas de syndic pour leur donner votre nom. Ce soir ou demain ? »"], "internet": "« Un propriétaire inquiet tape son problème sur son téléphone. Je vous montre ce qu'il trouve. Ce soir ou demain ? »", "dom_court": "l'immobilier"}, "dommage": {"label": "Dommage corporel / santé", "hook": "après un accident à V. Comme quelqu'un qui sort de l'hôpital et à qui l'assureur vient de faire une offre.", "personne": "quelqu'un qui sort de l'hôpital et à qui l'assureur vient de faire une offre", "maintenant": "« Et je vous appelle maintenant, parce qu'en 2025, il y a eu environ 247 000 blessés sur les routes en France. Chacun d'eux, un jour, reçoit une offre de l'assureur. Et avant de signer, certains cherchent un avocat. Sur leur téléphone. »", "monde": "une victime d'accident à V tape “avocat accident V”", "urgence": "« L'offre de l'assureur arrive. Si la victime ne trouve pas d'avocat avant, elle signe. »", "promesse": "des victimes de V qui vous appellent avant de signer l'offre de l'assureur, pas après", "q2": "« Le dommage corporel, c'est bien l'essentiel de votre activité ? »", "q3": "« Plutôt les accidents de la route, ou aussi les erreurs médicales ? »", "verrou": "", "pourquoi": "environ 247 000 blessés sur les routes de France métropolitaine en 2025 (ONISR, estimation ONISR-Université Gustave Eiffel).", "asavoir": "Ne jamais citer de montants d'indemnisation obtenus ni « on récupère X fois plus que l'assureur » : promesse de résultat interdite. Le site explique le parcours et quand appeler.", "obj": ["« Les victimes passent par les associations. »", "« Elles ont raison. Et quand l'association donne trois noms, la victime tape lesquels en premier ? »", "« Le site, c'est pour que votre nom tienne la comparaison. Ce soir ou demain ? »"], "internet": "« Une victime, ou ses proches, cherchent depuis leur lit d'hôpital, sur leur téléphone. Je vous montre ? Ce soir ou demain ? »", "dom_court": "le dommage corporel"}, "routier": {"label": "Routier", "hook": "pour un retrait de permis à V. Comme quelqu'un qui vient de recevoir sa lettre 48SI.", "personne": "quelqu'un qui vient de recevoir sa lettre 48SI", "maintenant": "« Et je vous appelle maintenant, parce qu'en décembre, avec les fêtes, les contrôles se multiplient. En janvier, les avis de contravention et les lettres de retrait de points arrivent. Et ces gens-là cherchent un avocat sur leur téléphone. »", "monde": "un conducteur de V qui risque son permis tape “avocat permis de conduire V”", "urgence": "« Pour contester une amende, on a 45 jours. Personne ne cherche un avocat le 44e. »", "promesse": "des conducteurs de V qui vous appellent avec leur avis de contravention en photo, avant que le délai ne tombe", "q2": "« Le droit routier, c'est bien l'essentiel de votre activité ? »", "q3": "« Vous plaidez dans tout le département ? »", "verrou": "", "pourquoi": "les contrôles renforcés pendant les fêtes de fin d'année, puis les avis et lettres de retrait de points qui arrivent en janvier.", "asavoir": "La concurrence ici, ce sont aussi les sites de contestation en ligne. L'argument : « eux vendent un formulaire, vous, vous plaidez ». Le site doit le montrer.", "obj": ["« Les gens passent par les sites de contestation en ligne. »", "« Certains, oui. Et ceux qui risquent vraiment leur permis, ils veulent un formulaire ou un avocat ? »", "« Le site, c'est pour qu'ils trouvent l'avocat avant le formulaire. Ce soir ou demain ? »"], "internet": "« Un conducteur qui perd son permis tape “avocat permis” sur son téléphone. Je vous montre ? Ce soir ou demain ? »", "dom_court": "le routier"}, "public": {"label": "Droit public", "hook": "pour un permis de construire refusé à V. Comme quelqu'un qui vient de recevoir l'arrêté de la mairie.", "personne": "quelqu'un qui vient de recevoir un refus de permis de construire", "maintenant": "« Et je vous appelle maintenant, parce que les tribunaux administratifs ont reçu 20 % d'affaires de plus en 2025. Les gens contestent de plus en plus les décisions de l'administration. Et leur avocat, ils le cherchent sur leur téléphone. »", "monde": "un habitant de V à qui la mairie refuse un permis de construire tape “avocat droit public V”", "urgence": "« Deux mois pour contester une décision de l'administration. Personne ne cherche trois semaines. »", "promesse": "des particuliers et des entreprises de V qui vous appellent avec l'arrêté de refus en photo, dans le délai de recours", "q2": "« Le droit public, c'est bien l'essentiel de votre activité ? »", "q3": "« Plutôt pour les particuliers, ou pour les collectivités et les entreprises ? »", "verrou": ", surtout avec les audiences au tribunal administratif", "pourquoi": "334 706 affaires enregistrées par les tribunaux administratifs en 2025, +20 % (Conseil d'État).", "asavoir": "Si le cabinet travaille surtout pour les collectivités, l'argument « on vous cherche sur le téléphone » porte peu. Garde la question piège, puis pivote sur l'image : « une mairie vérifie aussi un nom avant de vous choisir ».", "obj": ["« Mes clients sont des collectivités, ça passe par les marchés publics. »", "« C'est vrai. Et les particuliers qui contestent un permis ou une décision, ils vous trouvent comment ? »", "« Le site, c'est pour eux. Et une collectivité vérifie aussi un nom avant de choisir. Ce soir ou demain ? »"], "internet": "« Un particulier qui reçoit un refus de la mairie tape son problème sur son téléphone. Je vous montre ? Ce soir ou demain ? »", "dom_court": "le public"}, "etrangers": {"label": "Étrangers", "hook": "pour un titre de séjour à V. Comme quelqu'un qui vient de recevoir une OQTF.", "personne": "quelqu'un qui vient de recevoir une OQTF", "maintenant": "« Et je vous appelle maintenant, parce que depuis janvier, avec l'examen civique et le niveau de français, vos futurs clients ont plus de questions que jamais. Et ces questions, ils les tapent sur leur téléphone. »", "monde": "quelqu'un de V avec un refus de titre tape “avocat titre de séjour V”", "urgence": "« Avec les délais de recours, personne ne cherche trois jours. On appelle le premier qui répond. »", "promesse": "des familles de V qui vous appellent avec la décision de la préfecture en photo dans leur téléphone", "q2": "« Le droit des étrangers, c'est bien l'essentiel de votre activité ? »", "q3": "« Et vous recevez des clients dans quelles langues ? »", "verrou": ", surtout avec la rétention", "pourquoi": "depuis le 1er janvier 2026, examen civique et niveau de français relevé pour une première carte pluriannuelle (A2) ou une carte de résident (B1).", "asavoir": "Repère d'honoraires, à ne pas dire : un cabinet parisien affiche 1 200 à 2 500 € HT pour un recours contre un refus de titre avec OQTF.", "obj": ["« Je travaille surtout à l'aide juridictionnelle. »", "« C'est souvent le cas en droit des étrangers. Et les dossiers à honoraires, aujourd'hui, ils vous trouvent comment ? »", "« C'est à ça que sert le site : faire venir ceux qui choisissent leur avocat sur leur téléphone. Ce soir ou demain ? »"], "internet": "« Vous recevez dans quelles langues ? Je vous montre ce que ça donne. Ce soir ou demain ? »", "dom_court": "le droit des étrangers"}}</script>
+<script>
+{
+/* ---------- Réglages ---------- */
+const SHEET_ID = "13U9FzRj_dd1JRh1L61hWpzzQC7LyAjmk3UZFJnWP_Yc";
+const TABS = [{name:"Offre 1 Essentielle", id:762776121, main:true},{name:"Toutes offres", id:389935112}];
+const SRV = "Google Sheets";
+/* Mode ordinateur : le lien avec le Sheets passe par le script Google (voir config.js et LISEZ-MOI). */
+const CFG = window.PARCOURS_CONFIG || {};
+const API = CFG.API_URL && /^https:\/\/script\.google(usercontent)?\.com\//.test(CFG.API_URL) ? CFG.API_URL : "";
+const live = () => !!(mcp || API);
+const hexOf = k => "#"+ST[k].rgb.map(x=>x.toString(16).padStart(2,"0")).join("");
+function nearestHex(h){ const m=/^#?([0-9a-f]{6})$/i.exec(h||""); if(!m) return "vide"; const n=parseInt(m[1],16); return nearest({red:(n>>16&255)/255,green:(n>>8&255)/255,blue:(n&255)/255}); }
+async function api(method, body){
+  const r = method==="GET" ? await fetch(API+(API.includes("?")?"&":"?")+"token="+encodeURIComponent(CFG.TOKEN||"")+"&t="+Date.now())
+    : await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:CFG.TOKEN||""},body))});
+  if(!r.ok) throw {code:"api_http",message:"HTTP "+r.status};
+  let j; try{ j=await r.json(); }catch(e){ throw {code:"api_html",message:"le script Google n'a pas renvoyé de données (vérifie l'accès « Tout le monde » au déploiement)"}; }
+  if(j.error) throw {code:j.error==="moved"?"moved":"api_"+j.error,message:j.message||j.error};
+  return j;
+}
+const MOI = "Yasin";
+/* Les 5 couleurs du Google Sheets, et le fond par défaut des lignes. */
+const ST = {
+  rdv:     {lab:"RDV R1",           rgb:[0,176,80],    css:"var(--vert)"},
+  rappel:  {lab:"À rappeler",       rgb:[0,176,240],   css:"var(--bleu)"},
+  recontacte:{lab:"Il me recontacte",rgb:[250,192,144],css:"var(--orange)"},
+  non:     {lab:"Pas intéressé",    rgb:[255,0,0],     css:"var(--rouge)"},
+  ici:     {lab:"Je me suis arrêté ici", rgb:[255,255,0], css:"var(--jaune)"},
+  vide:    {lab:"À appeler",        rgb:[221,235,247], css:"var(--line)"}
+};
+const ORDER = ["vide","rappel","rdv","recontacte","non"];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const app = document.getElementById("app");
+let tab="appel", filtre="tous", q="", P=[], mcp=null, loadedAt=null, busy=false;
+let C=null, cur="pick", hist=[];
+
+/* ---------- Journal local (navigateur) ---------- */
+let APPELS=[]; try{ APPELS=JSON.parse(localStorage.getItem("avocats-appels")||"[]"); }catch(e){ APPELS=[]; }
+const saveLocal=()=>{ try{ localStorage.setItem("avocats-appels", JSON.stringify(APPELS)); }catch(e){} };
+
+/* ---------- Google Sheets ---------- */
+function setSync(t, err){ const s=document.getElementById("sync"); s.className="sync"+(err?" err":""); s.innerHTML=`<span>${esc(t)}</span>${live()?'<button id="reload">Actualiser</button>':""}`; const r=document.getElementById("reload"); if(r) r.onclick=()=>load(); }
+const pay = r => { const p=r&&r.payload!==undefined?r.payload:r; return p&&p.content&&typeof p.content==="object"&&!Array.isArray(p.content)?p.content:p; };
+function errMsg(e){
+  const c=e&&e.code;
+  if(c==="needs_reauth") return "Google Sheets doit être reconnecté : claude.ai → Paramètres → Connecteurs.";
+  if(c==="server_not_connected"||c==="selection_required") return "Ajoute le connecteur Google Sheets dans claude.ai → Paramètres → Connecteurs, puis recharge la page.";
+  if(c==="not_in_manifest"||c==="approval_required") return "Google Sheets n'est pas autorisé pour cette page : autorise-le quand claude.ai le demande, puis actualise.";
+  if(c==="blocked_by_policy") return "Google Sheets n'est pas disponible pour cette page.";
+  if(c==="server_unavailable") return "Google Sheets ne répond pas pour l'instant. Réessaie dans un moment.";
+  if(c==="api_token") return "Le code secret ne correspond pas : TOKEN de config.js différent de celui du script Google.";
+  if(c==="api_http"||c==="api_html") return "Le script Google ne répond pas correctement : "+(e.message||"")+".";
+  if(c==="held_export") return (e.message||"Les connecteurs ne sont pas disponibles sur cette page.");
+  return "Erreur Google Sheets"+(e&&e.message?" : "+e.message:"")+".";
+}
+const call = (tool,input) => mcp.callTool(SRV, tool, input).then(pay);
+const col = (letter) => call("get_values",{spreadsheetId:SHEET_ID, range:`'${TABS[0].name}'!${letter}2:${letter}600`}).then(p=>(p.values||[]).map(r=>r[0]??""));
+function nearest(c){
+  if(!c) return "vide";
+  const v=[c.red||0,c.green||0,c.blue||0].map(x=>Math.round(x*255)); let best="vide", d=1e9;
+  for(const [k,s] of Object.entries(ST)){ const dd=s.rgb.reduce((a,x,i)=>a+(x-v[i])**2,0); if(dd<d){ d=dd; best=k; } }
+  return d<4000?best:"vide";
+}
+async function load(silent){
+  if(!live()||busy) return;
+  if(!silent) setSync("Lecture du Google Sheets…");
+  try{
+    if(API){
+      const j=await api("GET");
+      P=(j.rows||[]).map(r=>({row:r.row, nom:String(r.nom||"").trim(), domRaw:r.dom||"", dom:domSlug(r.dom), ville:r.ville||"", tel:r.tel||"", statut:r.statut||"", c:nearestHex(r.bg)})).filter(p=>p.nom);
+      if(C&&C.p){ const f=P.find(x=>x.row===C.p.row&&x.nom===C.p.nom); if(f){ f.dom=C.p.dom; C.p=f; } }
+      loadedAt=new Date();
+      setSync(`Google Sheets en direct : ${P.length} prospects, à jour à ${loadedAt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}.`);
+      if(tab!=="appel"||cur==="pick") render();
+      return;
+    }
+    const [noms,doms,villes,tels,stats,fmt]=await Promise.all([col("D"),col("B"),col("H"),col("K"),col("T"),
+      call("get_spreadsheet",{spreadsheetId:SHEET_ID, ranges:[`'${TABS[0].name}'!A2:A600`], includeGridData:true, fields:["sheets.data.rowData.values.effectiveFormat.backgroundColor"]})]);
+    const rows=((((fmt.sheets||[])[0]||{}).data||[])[0]||{}).rowData||[];
+    P=noms.map((n,i)=>({row:i+2, nom:String(n).trim(), domRaw:doms[i]||"", dom:domSlug(doms[i]), ville:villes[i]||"", tel:tels[i]||"", statut:stats[i]||"",
+      c:nearest((((rows[i]||{}).values||[])[0]||{}).effectiveFormat?.backgroundColor)})).filter(p=>p.nom);
+    loadedAt=new Date();
+    setSync(`Google Sheets : ${P.length} prospects, lus à ${loadedAt.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}.`);
+    if(tab!=="appel"||cur==="pick") render();
+  }catch(e){ setSync(errMsg(e), true); if(e&&["needs_reauth","server_not_connected","not_in_manifest","blocked_by_policy"].includes(e.code)){ P=[]; render(); } }
+}
+const rgb = k => { const [r,g,b]=ST[k].rgb; return {red:r/255,green:g/255,blue:b/255}; };
+const paint = (sheetId,row,k) => ({repeatCell:{range:{sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:0,endColumnIndex:1},cell:{userEnteredFormat:{backgroundColor:rgb(k)}},fields:"userEnteredFormat.backgroundColor"}});
+function guess(t){ t=(t||"").toLowerCase(); if(/rdv|r1/.test(t)) return "rdv"; if(/recontact/.test(t)) return "recontacte"; if(/pas int|retraite|plus appeler|opposition/.test(t)) return "non"; if(/rappel|r[ée]pondeur|pas de r[ée]ponse/.test(t)) return "rappel"; return "vide"; }
+/* Écrit le statut (colonne T) et la couleur (colonne A), après avoir vérifié que la ligne est toujours la bonne. */
+async function write(p, statut, k){
+  if(API){
+    const repaint = k==="ici" ? P.filter(x=>x.c==="ici"&&x.row!==p.row).map(o=>({row:o.row, nom:o.nom, color:hexOf(guess(o.statut))})) : [];
+    await api("POST",{row:p.row, nom:p.nom, statut, color:hexOf(k), repaint});
+    if(k==="ici") P.filter(x=>x.c==="ici"&&x.row!==p.row).forEach(o=>o.c=guess(o.statut));
+    p.statut=statut; p.c=k; return;
+  }
+  const ops=[], vals=[];
+  for(const t of TABS){
+    const chk=await call("get_values",{spreadsheetId:SHEET_ID, range:`'${t.name}'!D${p.row}`});
+    const nom=String(((chk.values||[])[0]||[])[0]||"").trim();
+    if(nom!==p.nom){ if(t.main) throw {code:"moved"}; continue; }
+    vals.push(t); ops.push(paint(t.id,p.row,k));
+  }
+  if(k==="ici"){ for(const o of P.filter(x=>x.c==="ici"&&x.row!==p.row)){ const g=guess(o.statut); for(const t of vals) ops.push(paint(t.id,o.row,g)); o.c=g; } }
+  for(const t of vals) await call("update_values",{spreadsheetId:SHEET_ID, range:`'${t.name}'!T${p.row}`, values:[[statut]]});
+  await call("update_spreadsheet",{spreadsheetId:SHEET_ID, requests:ops});
+  p.statut=statut; p.c=k;
+}
+
+/* ---------- Scripts par domaine (repris des 10 artefacts « Script avocats … ») ---------- */
+const SCRIPTS = JSON.parse(document.getElementById("scripts").textContent);
+const DOM_ORDER = ["generaliste","famille","penal","travail","affaires","immobilier","dommage","routier","public","etrangers"];
+const DOM_COL = {generaliste:"#8a8172",famille:"#b5487a",penal:"#3d4f8f",travail:"#c07a1e",affaires:"#2f7a6b",immobilier:"#7a5a3a",dommage:"#a33b3b",routier:"#4a6fa5",public:"#5b4a8f",etrangers:"#2f8f4a"};
+function domSlug(t){ t=(t||"").toLowerCase();
+  if(/famil|divorce/.test(t)) return "famille"; if(/p[ée]nal/.test(t)) return "penal"; if(/travail|social/.test(t)) return "travail";
+  if(/affaire|soci[ée]t|commerc/.test(t)) return "affaires"; if(/immobil|construct/.test(t)) return "immobilier"; if(/dommage|corporel|sant[ée]/.test(t)) return "dommage";
+  if(/routier|permis/.test(t)) return "routier"; if(/public|administrat|urbanism/.test(t)) return "public"; if(/[ée]tranger|s[ée]jour/.test(t)) return "etrangers"; return "generaliste"; }
+const PRIX = "2 100 € TTC";
+const D = () => SCRIPTS[C.p.dom];
+const V = t => String(t).replace(/\bV\b/g, esc(VILLE()));
+const domChip = (k,big) => `<span class="dom${big?" big":""}" style="--dc:${DOM_COL[k]}">${esc(SCRIPTS[k].label)}</span>`;
+
+/* ---------- Arbre d'appel : Opener, Hook, Ticket, Pitch, Pilule ---------- */
+const H = () => C.p;
+const nomMe = () => { const n=H().nom.replace(/\(.*?\)/g,"").trim().split(/\s+/); const up=n.filter(w=>w.length>1&&w===w.toUpperCase()); const w=up.length?up.join(" "):n[n.length-1]; return w.toLowerCase().replace(/(^|[\s-])\S/g,c=>c.toUpperCase()); };
+const VILLE = () => H().ville||"votre ville";
+const OPP = {t:"« Ne me rappelez plus »",go:"fin_non",cls:"stop"};
+const RECO = {t:"« Je vous rappelle moi-même »",go:"fin_recontacte",cls:"neu"};
+const AUTRE = {t:"Autre objection…",go:"objs",cls:"neu"};
+const RACC = {t:"Il raccroche",go:"fin_raccroche",cls:"neu"};
+const P2 = (a,b) => `${a}<br><br>${b}`;
+
+/* Objections (onglet Objections des scripts). a = d'abord, b = si ça revient, out = si ça bloque encore. */
+const OBJ = () => ({
+  o_nope:{t:"« Ça ne m'intéresse pas »",a:"« Ça se tient, vous ne l'avez pas vu. Une question : quand quelqu'un tape votre nom, vous savez sur quoi il tombe ? »",b:"« Un quart d'heure pour le voir. S'il ne vous parle pas, je le supprime et je ne rappelle plus. Ce soir ou demain ? »"},
+  o_assez:{t:"« J'ai assez de clients »",a:"« Tant mieux. Ils viennent surtout de la recommandation ? »",b:"« Ceux-là aussi tapent votre nom avant d'appeler. Le site, c'est pour qu'ils tombent sur vous, pas sur un annuaire. Ce soir ou demain ? »"},
+  o_dom:{t:D().obj[0],a:D().obj[1],b:D().obj[2],star:true},
+  o_site:{t:"« J'ai déjà un site »",a:`« Je ne l'ai pas trouvé, et c'est un peu le sujet : si je ne le trouve pas en le cherchant, ${esc(D().personne)} ne le trouvera pas non plus. Il est à quelle adresse ? »`,b:"Introuvable ou daté : « Je vous montre la différence ? »",tip:"Site correct : remercie et retire la ligne (bouton « Il a un vrai site »).",out:"fin_non",outT:"Il a un vrai site, récent"},
+  o_deonto:{t:"« La déontologie ne le permet pas »",a:"« Un site d'avocat est permis, dans le cadre de l'article 10 du RIN. Le vôtre est fait dedans : nom de domaine à votre nom, pas de mention de spécialiste sans certificat. »",b:"« Et je vous prépare le mail qui informe votre Ordre. Ce soir ou demain ? »"},
+  o_nom:{t:"« Qui vous a autorisé à utiliser mon nom ? »",a:"« Personne, et c'est pour ça qu'il n'est pas en ligne : c'est un aperçu privé, invisible sur Google. »",b:"« S'il ne vous plaît pas, je le supprime aujourd'hui. »"},
+  o_mail:{t:"« Envoyez-moi un mail »",a:"« Avec plaisir. J'y mets quoi : ce que voient les gens qui vous cherchent, ou le site lui-même ? »",b:"« Je vous envoie le lien, et je vous appelle demain à 18 h 30 pour votre avis. Ça vous va ? »",out:"fin_mail",outT:"Il veut juste le mail"},
+  o_temps:{t:"« Pas le temps »",a:"« C'est souvent pour ça qu'un cabinet n'a pas de site. Il est fait : vous n'avez rien à faire. »",b:"« Un quart d'heure, à l'heure qui vous arrange : 8 h 45 ou 19 h ? »",out:"fin_rappel",outT:"Il veut être rappelé"},
+  o_prix:{t:"« C'est combien ? »",a:`« ${PRIX}, selon ce que vous voulez dedans. Un dossier de plus par mois, ça vous rapporte combien ? »`,b:"« On fait le calcul ensemble, le site sous les yeux. Ce soir ou demain ? »"},
+  o_proche:{t:"« Un proche va me le faire »",a:"« Très bien. Regardez quand même celui-ci, il est déjà fait. »",b:"« Au pire, vous aurez un modèle à lui montrer. Ce soir ou demain ? »"},
+  o_avoir:{t:"« Je me suis déjà fait avoir avec un site »",a:"« Ça arrive beaucoup, je comprends la méfiance. Qu'est-ce qui s'est passé ? »",b:"« Ici, vous voyez le site avant de parler d'argent. » Puis tes conditions d'engagement.",tip:"Beaucoup ont signé des locations de site sur plusieurs années : l'écouter, c'est une vraie douleur."},
+  o_annuaire:{t:"« J'ai déjà un annuaire payant »",a:"« Très bien. Qu'est-ce qui vous plaît chez eux ? »",b:"« Et s'il y avait une chose à améliorer ? Je vous montre le site, vous comparez. Ce soir ou demain ? »"},
+  o_6mois:{t:"« Rappelez-moi dans six mois »",a:"« Avec plaisir. Pourquoi six, et pas douze ? »",b:"« On pose une date dans l'agenda maintenant, je vous rappelle la veille. »",out:"fin_rappel",outT:"Une date de rappel posée"},
+  o_perso:{t:"« C'est mon portable perso »",a:"« Pardon, ce n'est pas mon but. Vous préférez que je rappelle au cabinet ? »",b:"La plupart disent « allez-y » : reprends là où tu en étais.",out:"fin_rappel",outT:"Rappeler au cabinet"},
+  o_demarch:{t:"« Je ne réponds pas aux démarcheurs »",a:"« Je comprends, vous devez en avoir tous les jours. Qu'est-ce qui vous agace le plus ? »",b:"« Je ne vends pas d'annuaire. Je suis le fondateur, et votre site, je l'ai fait moi-même. Je vous le montre ? »"},
+  o_pasmoi:{t:"« Ce n'est pas moi qui m'occupe de ça »",a:"« Qui s'en occupe ? Son nom, et quand le joindre ? »",b:"Note dans les notes ce qui a été dit du cabinet : ça servira au rappel.",out:"fin_rappel",outT:"J'ai un nom et un créneau"},
+  o_internet:{t:"« Mes clients ne vont pas sur internet »",a:"« Ils ont un téléphone. C'est là qu'eux, ou leurs proches, cherchent un avocat. »",b:D().internet},
+  o_asso:{t:"« Je dois en parler à mon associé »",a:"« Bien sûr. Le plus simple, c'est de le regarder ensemble. Qu'est-ce qui vous arrange tous les deux, ce soir ou demain ? »",b:"Invite l'associé aussi dans l'invitation."},
+  o_reflechir:{t:"« Je vais réfléchir »",a:"« Réfléchir ? » … « Qu'est-ce qui vous fait hésiter : le prix, le moment, ou l'utilité ? »",b:"« Justement, le quart d'heure sert à ça : vous voyez du concret, et vous décidez après. Ce soir ou demain ? »"}
+});
+const MAIN_OBJ = ["o_dom","o_nope","o_site","o_temps","o_prix","o_mail"];
+function objs(excl=[]){ const O=OBJ(); return MAIN_OBJ.filter(k=>!excl.includes(k)).map(k=>({t:(O[k].star?"★ ":"")+O[k].t,go:k,cls:"obj"})).concat([AUTRE,RECO,OPP]); }
+const retour = () => C.pitched ? "pilule" : (C.etape>=2 ? "pitch" : "ticket");
+
+const N = {
+  /* 1 · Opener */
+  ouv:()=>({step:0,say:`« Maître ${esc(nomMe())} ? »<br><i>(réponse)</i><br>« Bonjour, Maître. »`,tip:"Vérifier qu'on parle au bon avocat. Rien d'autre, pas encore de nom de société.",btns:[
+    {t:"« Oui, c'est moi »",go:"hook",cls:"good"},
+    {t:"Secrétariat / permanence",go:"barrage",cls:"neu"},
+    {t:"Un collaborateur décroche",go:"collab",cls:"neu"},
+    {t:"« En audience » / « Au palais »",go:"palais",cls:"neu"},
+    {t:"Messagerie",go:"repondeur",cls:"neu"},
+    {t:"Personne ne décroche",go:"fin_nrp",cls:"neu"},
+    {t:"Faux numéro / cabinet fermé",go:"fin_faux",cls:"stop"}]}),
+  barrage:()=>({step:0,say:`« Bonjour, Maître ${esc(nomMe())}, s'il vous plaît. »`,tip:"Intonation qui descend, puis silence. Retiens le prénom de la personne. Ne présente jamais le site.",btns:[
+    {t:"On me le passe",go:"ouv2",cls:"good"},
+    {t:"« C'est de la part de ? »",go:"b_qui",cls:"neu"},
+    {t:"« C'est à quel sujet ? »",go:"b_sujet",cls:"neu"},
+    {t:"« C'est commercial ? »",go:"b_com",cls:"neu"},
+    {t:"« En audience » / « Au palais »",go:"palais",cls:"neu"},
+    {t:"« Je prends un message ? »",go:"b_msg",cls:"neu"},
+    {t:"« Envoyez un mail »",go:"b_mail",cls:"obj"}]}),
+  b_qui:()=>({step:0,say:`« ${MOI}. »`,tip:"Comme une évidence, puis silence.",btns:[{t:"On me le passe",go:"ouv2",cls:"good"},{t:"« C'est à quel sujet ? »",go:"b_sujet",cls:"neu"},{t:"« C'est commercial ? »",go:"b_com",cls:"neu"},{t:"Pas disponible",go:"palais",cls:"neu"}]}),
+  b_sujet:()=>({step:0,say:"« Au sujet d'une chose que j'ai préparée pour son cabinet. Je patiente, merci. »",btns:[{t:"On me le passe",go:"ouv2",cls:"good"},{t:"« C'est commercial ? »",go:"b_com",cls:"neu"},{t:"Pas disponible",go:"palais",cls:"neu"},{t:"« Envoyez un mail »",go:"b_mail",cls:"obj"}]}),
+  b_com:()=>({step:0,say:`« Oui, et ça concerne directement Maître ${esc(nomMe())}. Je patiente ? »`,btns:[{t:"On me le passe",go:"ouv2",cls:"good"},{t:"Pas disponible",go:"palais",cls:"neu"},{t:"« Envoyez un mail »",go:"b_mail",cls:"obj"},OPP]}),
+  b_msg:()=>({step:0,say:"« Merci, je préfère rappeler. Quand est-ce le plus simple ? »",btns:[{t:"Un créneau de rappel",go:"fin_rappel",cls:"good"}]}),
+  b_mail:()=>({step:0,say:"« Avec plaisir : à son adresse directe ? »",tip:"Puis rappeler à l'heure dite.",btns:[{t:"J'ai l'adresse",go:"fin_mail",cls:"good"}]}),
+  ouv2:()=>({step:0,say:"« Bonjour, Maître. »",btns:[{t:"« Oui ? » / « Bonjour »",go:"hook",cls:"good"}]}),
+  collab:()=>({step:0,say:`« C'est bien Maître ${esc(nomMe())} qui dirige le cabinet ? Quand est-ce le plus simple de l'avoir ? »`,btns:[{t:"Un créneau de rappel",go:"fin_rappel",cls:"good"},{t:"On me le passe",go:"ouv2",cls:"good"}]}),
+  palais:()=>({step:0,say:"« Je rappelle vers quelle heure, 18 h 30 ? »",tip:"Note l'heure, rappelle à la minute. Au secrétariat : « Il y a un numéro pour joindre Maître entre deux audiences ? »",btns:[{t:"Heure de rappel notée",go:"fin_rappel",cls:"good"}]}),
+  repondeur:()=>({step:0,say:`« Maître ${esc(nomMe())}, ${MOI}. J'ai préparé quelque chose pour votre cabinet, je vous rappelle demain à 18 h 30 pour vous en parler. Si ça ne vous concerne pas, un SMS et je ne rappelle plus. Bonne journée. »`,tip:"Un message au premier appel manqué et au dernier de la série, jamais entre les deux. Quinze secondes.",btns:[{t:"Message laissé (ou pas)",go:"fin_nrp",cls:"good"}]}),
+
+  /* 2 · Hook */
+  hook:()=>({step:1,say:`« Je ne pensais pas vous appeler aujourd'hui. »<br><br>« Mais hier soir, j'ai cherché un avocat ${V(D().hook)} »<br><br>« Et il s'est passé un truc bizarre avec votre cabinet. »<br><i>(silence)</i>`,tip:"Pas le mot « site ». La recherche est faite la veille au soir, sur ton téléphone, pour sa ville.",btns:[
+    {t:"« Ah bon ? » / « Quoi ? » / silence",go:"ticket",cls:"good",k:"ahbon"},
+    {t:"« Vous êtes qui ? »",go:"h_qui",cls:"neu"},
+    {t:"« C'est commercial ? »",go:"h_com",cls:"neu"},
+    {t:"« Je suis au palais, pas le temps »",go:"palais",cls:"neu"},
+    {t:"« Pas intéressé » (avant de savoir)",go:"h_pi",cls:"obj"},
+    {t:"« J'ai déjà un site »",go:"o_site",cls:"obj"}, RACC, OPP]}),
+  h_qui:()=>({step:1,say:`« ${MOI}. Je vous explique en deux phrases. »`,btns:[{t:"Il écoute",go:"ticket",cls:"good"},RACC]}),
+  h_com:()=>({step:1,say:"« Oui, je vais être franc. Et je vous dis pourquoi c'est vous que j'appelle. »",tip:"Ne jamais le nier.",btns:[{t:"Il écoute",go:"ticket",cls:"good"},{t:"« Pas intéressé »",go:"o_nope",cls:"obj"},RACC,OPP]}),
+  h_pi:()=>({step:1,say:"« Normal, vous ne savez pas encore ce que c'est. Une seule question : quand quelqu'un tape votre nom sur Google, vous savez sur quoi il tombe ? »",btns:[{t:"« Non » / il hésite",go:"ticket",cls:"good",k:"ahbon"},{t:"« Oui, sur mon site »",go:"o_site",cls:"obj"},RACC,OPP]}),
+
+  /* 3 · Ticket */
+  ticket:()=>({step:2,say:`« Pardon, ${MOI}. »<br><br><span class="alt">Selon ta recherche, une seule des trois :</span>« Le truc bizarre, c'est qu'on tombe sur votre nom… et puis plus rien. Pas de site. Rien pour savoir ce que vous faites, ni comment vous joindre le soir. »<br><span class="or">ou</span> « … c'est que vous n'apparaissez pas. J'ai trouvé vos confrères. Pas vous. »<br><span class="or">ou</span> « … c'est qu'en tapant votre nom, on tombe sur un annuaire. Avec trois de vos confrères juste à côté. »<br><br>${D().maintenant}<br><br>« Il y a un monde où, chaque semaine, ${V(D().monde)}… ne vous trouve pas… et signe chez celui qui a un site. »<br><br>${D().urgence}<br><br>« Même deux dossiers par mois, à vos honoraires… je vous laisse faire le calcul sur un an. »<br><i>(silence)</i><br><br>« Vous me laissez vingt secondes pour vous dire ce que j'en pense ? Et vous me dites si je me trompe. »`,btns:[
+    {t:"« Allez-y » / « Je vous écoute »",go:"pitch",cls:"good"},
+    {t:"« Non, pas le temps »",go:"t_temps",cls:"obj"},
+    {t:"« C'est pour me vendre un site ? »",go:"t_site",cls:"neu"},
+    {t:"« Des clients, j'en ai assez »",go:"t_assez",cls:"obj"},
+    {t:"« Comment avez-vous eu mon numéro ? »",go:"t_num",cls:"neu"},
+    {t:"« Un avocat n'a pas le droit de faire de pub »",go:"t_pub",cls:"neu"},
+    {t:"« Vous avez vu ça comment ? »",go:"t_vu",cls:"neu"}, ...objs(["o_temps"])]}),
+  t_temps:()=>({step:2,say:"« Pas de souci. Je vous rappelle ce soir à 18 h 30 ? »",tip:"Une heure précise, jamais « plus tard ».",btns:[{t:"« D'accord »",go:"fin_rappel",cls:"good"},{t:"« Allez-y, vite »",go:"pitch",cls:"good"},OPP]}),
+  t_site:()=>({step:2,say:"« Oui. Et il est déjà fait. Vingt secondes pour vous dire pourquoi c'est vous ? »",btns:[{t:"« Allez-y »",go:"pitch",cls:"good"},...objs()]}),
+  t_assez:()=>({step:2,say:"« Tant mieux, vraiment. Et le jour où vous voudrez choisir vos dossiers plutôt que les subir, il faudra qu'on vous trouve. Vingt secondes ? »",btns:[{t:"« Allez-y »",go:"pitch",cls:"good"},...objs()]}),
+  t_num:()=>({step:2,say:"« Il est public, sur [la source notée sur la ligne]. Si vous préférez que je ne rappelle pas, je vous retire tout de suite. »",tip:"Retrait le jour même si demandé.",btns:[{t:"« Bon, allez-y »",go:"pitch",cls:"good"},OPP]}),
+  t_pub:()=>({step:2,say:"« Un site d'avocat est permis, dans le cadre de l'article 10 du RIN. Celui-là est fait dedans. Vingt secondes ? »",btns:[{t:"« Allez-y »",go:"pitch",cls:"good"},...objs()]}),
+  t_vu:()=>({step:2,say:"« En faisant la recherche moi-même, hier soir, sur mon téléphone. Je peux vous montrer exactement ce que j'ai vu. »",btns:[{t:"« Allez-y »",go:"pitch",cls:"good"},...objs()]}),
+
+  /* 4 · Pitch */
+  pitch:()=>({step:3,say:`« Mon métier, c'est de rendre visibles des avocats bons mais introuvables. Et des cabinets comme le vôtre, c'est exactement avec eux que j'aime travailler. »<br><br>« J'ai l'impression que vous avez tout construit sur le bouche-à-oreille et le palais. C'est normal : votre métier, c'est de gagner des dossiers, pas de faire du référencement. »<br><br>« Je me trompe peut-être. Votre agenda est peut-être déjà plein. »<br><br>« Mais si j'ai raison, il ne manque qu'une chose : ${V(D().promesse)}. »<br><br><span class="alt">La question piège</span>« J'appelle deux sortes d'avocats. Ceux qui ont décidé qu'internet, ce n'est pas pour un avocat. Je respecte, je raccroche. Et ceux qui se méfient, à raison, on les appelle dix fois par semaine… mais qui regardent quand quelqu'un a vraiment fait le travail. »<br><br>« Vous êtes plutôt lequel ? »`,tip:"Puis silence, ne rien ajouter.",btns:[
+    {t:"« Plutôt le deuxième » / « Ça dépend »",go:"pilule",cls:"good",k:"feu"},
+    {t:"« Le premier »",go:"p_premier",cls:"stop"},
+    {t:"« Je ne comprends pas la question »",go:"p_q",cls:"neu"},
+    {t:"Il raconte ses dossiers, longuement",go:"p_long",cls:"neu"}, ...objs()]}),
+  p_premier:()=>({step:3,say:"« Je respecte. Je supprime ce que j'ai préparé. Une question avant de raccrocher : vos derniers clients, avant d'appeler, ils ont tapé votre nom ? »",tip:"Une seule relance.",btns:[{t:"Il s'ouvre",go:"pilule",cls:"good",k:"feu"},{t:"Toujours fermé",go:"fin_non",cls:"stop"}]}),
+  p_q:()=>({step:3,say:"« Fermé à tout ça, ou méfiant mais prêt à regarder un travail déjà fait ? »",btns:[{t:"« Le deuxième »",go:"pilule",cls:"good",k:"feu"},{t:"« Fermé »",go:"p_premier",cls:"stop"}]}),
+  p_long:()=>({step:3,say:"Laisse-le finir. Reprends son mot exact, puis la pilule.",btns:[{t:"Passer à la pilule",go:"pilule",cls:"good",k:"feu"}]}),
+
+  /* 5 · Pilule */
+  pilule:()=>({step:4,pitch:true,say:`« Je vais être franc : je vous ai appelé pour une seule chose. Vous montrer quelque chose, et qu'on en ait le cœur net. »<br><br>« Votre site, je l'ai déjà fait. »<br><br>« Il est prêt, à votre nom. Il n'est pas en ligne : personne ne le voit, à part vous et moi. »<br><br>« Même s'il ne vous plaît pas, vous repartez avec une chose : je vous montre ce que tapent les gens de ${esc(VILLE())} quand ils cherchent un avocat comme vous, et où vous apparaissez. Un quart d'heure. »<br><br>« Je vous le montre ce soir ou demain ? »`,tip:"Ce soir : « 18 h 30 ou 19 h ? » · Demain : « 8 h 45, avant le palais, ou 18 h 30 ? »",btns:[
+    {t:"« Ce soir » / « Demain » + une heure",go:"invit",cls:"good",k:"feu"},
+    {t:"« La semaine prochaine »",go:"l_sem",cls:"neu"},
+    {t:"« Envoyez-moi le lien »",go:"l_lien",cls:"neu"},
+    {t:"« Montrez-le-moi maintenant »",go:"l_maint",cls:"neu"},
+    {t:"« Passez au cabinet »",go:"l_cab",cls:"good"},
+    {t:"« Je dois en parler à mon associé »",go:"o_asso",cls:"obj"},
+    {t:"« Je vais réfléchir »",go:"o_reflechir",cls:"obj"}, ...objs()]}),
+  l_sem:()=>({step:4,pitch:true,say:"« Lundi 18 h 30 ou mardi 8 h 45 ? »",tip:"Toujours deux heures, jamais « quand vous voulez ».",btns:[{t:"Il choisit",go:"invit",cls:"good"},...objs()]}),
+  l_lien:()=>({step:4,pitch:true,say:"« Je préfère vous le montrer : il y a deux choses à voir à l'écran, ce que tapent les gens et où vous êtes. Un quart d'heure, ce soir ou demain ? »",btns:[{t:"Il choisit un créneau",go:"invit",cls:"good"},{t:"Il insiste : le lien",go:"fin_mail",cls:"neu"}]}),
+  l_maint:()=>({step:4,pitch:true,say:"« Je vous envoie le lien par SMS, vous l'ouvrez pendant qu'on parle ? »",tip:"Puis pose quand même le rendez-vous pour la suite.",btns:[{t:"RDV pour la suite",go:"invit",cls:"good"},{t:"Pas de RDV, je le rappelle",go:"fin_rappel",cls:"neu"}]}),
+  l_cab:()=>({step:4,pitch:true,say:"« Avec plaisir. Demain, 18 h 30 ? »",btns:[{t:"Créneau calé",go:"invit",cls:"good"}]}),
+  invit:()=>({step:4,pitch:true,say:"« Je vous envoie l'invitation tout de suite. Votre adresse ? »<br><i>(l'adresse, épelée)</i><br><br>« Vous la voyez arriver ? Cliquez sur Oui, comme ça elle est dans votre agenda. »",btns:[
+    {t:"Il a cliqué sur Oui",go:"questions",cls:"good"},
+    {t:"Pas d'adresse mail sous la main",go:"i_sms",cls:"neu"}]}),
+  i_sms:()=>({step:4,pitch:true,say:"« Je vous envoie un SMS avec l'heure et le lien. Vous me répondez juste OK ? »",btns:[{t:"Il répond OK",go:"questions",cls:"good"}]}),
+  questions:()=>({step:4,pitch:true,say:`« Trois petites questions, pour que je vous le prépare bien. »<br><br>« Vous êtes à votre compte : c'est vous qui décidez pour le cabinet ? »<br><br>${D().q2}<br><br>${D().q3}`,tip:"Les deux premières sont éliminatoires. Note la troisième dans les notes.",btns:[
+    {t:"Oui aux deux",go:"verrou_q",cls:"good"},
+    {t:"« Je suis collaborateur »",go:"q_collab",cls:"neu"},
+    {t:`« ${esc(D().label)}, c'est une petite part »`,go:"q_petite",cls:"neu"}]}),
+  q_collab:()=>({step:4,pitch:true,say:"« Qui décide pour le cabinet ? On peut le regarder ensemble, avec Maître… ? »",tip:"Rendez-vous avec le titulaire.",btns:[{t:"Le titulaire sera là",go:"verrou_q",cls:"good"},{t:"Je dois rappeler le titulaire",go:"fin_rappel",cls:"neu"}]}),
+  q_petite:()=>({step:4,pitch:true,say:"Au choix : refaire le site sur ses vrais domaines avant le rendez-vous, ou le dire franchement et libérer le créneau.",btns:[{t:"Je garde le RDV",go:"verrou_q",cls:"good"},{t:"On libère le créneau",go:"fin_non",cls:"neu"}]}),
+  verrou_q:()=>({step:4,pitch:true,say:`« Dernière chose. Je sais qu'une audience peut tomber au dernier moment${esc(D().verrou)}. Si ça arrive, un SMS et on décale, aucun souci. Vous me confirmez juste que vous serez là ? »`,btns:[{t:"« Oui, je serai là »",go:"verrou",cls:"good"}]}),
+  objs:()=>{ const O=OBJ(); return {say:"Quelle objection ?",tip:"★ = l'objection typique de ce domaine.",btns:Object.entries(O).map(([k,o])=>({t:(o.star?"★ ":"")+o.t,go:k,cls:"obj"})).concat([{t:"Revenir au script",go:retour(),cls:"neu"}])}; }
+};
+/* Chaque objection : la 1re réponse, puis la 2e si ça revient. */
+for(const k of Object.keys(OBJ_KEYS())) {
+  N[k]=()=>{ const o=OBJ()[k]; return {say:o.a,tip:o.tip,btns:[{t:"Ça passe, je reprends",go:retour(),cls:"good"},{t:"Ça revient",go:k+"_2",cls:"obj"},...(o.out?[{t:o.outT,go:o.out,cls:"neu"}]:[]),RECO,OPP]}; };
+  N[k+"_2"]=()=>{ const o=OBJ()[k]; return {say:o.b,tip:"La deuxième réponse ne sort que si l'objection revient. Un refus motivé se respecte.",btns:[{t:"Ça passe",go:C.pitched?"invit":retour(),cls:"good"},...(o.out?[{t:o.outT,go:o.out,cls:"neu"}]:[]),{t:"Il refuse",go:"fin_non",cls:"stop"},RECO]}; };
+}
+function OBJ_KEYS(){ const save=C; C={p:{dom:"generaliste",ville:""}}; const o=OBJ(); C=save; return o; }
+
+/* Fin d'appel → couleur et statut écrits dans le Google Sheets. */
+const ENDS = {
+  rdv:{k:"rdv",dt:"Date et heure du RDV R1",need:true,txt:"Avant de raccrocher, tout coché.",fmt:d=>"RDV R1 : "+d},
+  rappel:{k:"rappel",dt:"Date et heure du rappel",txt:"Note le créneau. Si rien de précis, mets 18h30.",fmt:d=>"A rappeler"+(d?" : "+d:"")},
+  mail:{k:"rappel",dt:"Date et heure du rappel",mail:true,txt:"Note l'adresse exacte. Tu envoies aujourd'hui et tu rappelles à l'heure dite.",fmt:(d,m)=>"A rappeler (mail envoyé"+(m?" à "+m:"")+")"+(d?" : "+d:"")},
+  nrp:{k:"rappel",dt:"Prochain essai",txt:"Personne n'a décroché. Retente à un autre moment.",fmt:d=>"A rappeler (pas de réponse)"+(d?" : "+d:"")},
+  raccroche:{k:"rappel",dt:"Prochain essai",txt:"Rien à rattraper. Numéro suivant en moins de 30 secondes.",fmt:d=>"A rappeler (a raccroché)"+(d?" : "+d:"")},
+  recontacte:{k:"recontacte",txt:"Il doit te recontacter. Tu le relances dans une semaine s'il ne le fait pas.",fmt:()=>"Il va me recontacter"},
+  non:{k:"non",txt:"Tu dis juste « Entendu, bonne journée. » et tu passes au suivant.",fmt:()=>"Pas intéressé"},
+  faux:{k:"non",txt:"« Pardon pour le dérangement. » Numéro suivant.",fmt:()=>"Faux numéro / cabinet fermé"}
+};
+const endKey = c => c==="verrou"?"rdv":c.slice(4);
+const STEPS = ["Opener","Hook","Ticket","Pitch","Pilule","RDV"];
+
+/* ---------- Navigation ---------- */
+function openFiche(p){ C={p}; cur="fiche"; render(); window.scrollTo(0,0); }
+function startCall(){ const p=C.p; C={id:Date.now().toString(36)+"-"+p.row, p, debut:new Date().toISOString(), chemin:["ouv"], objections:[], etape:0, ahbon:false, feu:false, pitched:false, notes:""}; cur="ouv"; hist=[]; render(); window.scrollTo(0,0); }
+function go(id,k){
+  hist.push({cur, objections:C.objections.slice(), ahbon:C.ahbon, feu:C.feu, pitched:C.pitched, etape:C.etape});
+  if(/^o_[a-z0-9]+$/.test(id)) C.objections.push(id);
+  if(k==="ahbon") C.ahbon=true;
+  if(k==="feu") C.feu=true;
+  cur=id; C.chemin.push(id);
+  if(N[id]){ const n=N[id](); if(n.pitch) C.pitched=true; if(n.step!==undefined) C.etape=Math.max(C.etape,n.step); }
+  render(); window.scrollTo(0,0);
+}
+const swatch = k => `<span class="sw" style="background:${ST[k].css}"></span>`;
+function rail(step){ return `<div class="rail">${STEPS.map((s,i)=>`<div class="${step===undefined?'':i<step?'done':i===step?'on':''}" title="${s}"></div>`).join("")}</div>`; }
+const telHref = t => "tel:"+String(t).split("/")[0].replace(/[^\d+]/g,"");
+function head(){ const p=H(); return `<div class="who"><span><b>${esc(p.nom)}</b> ${domChip(p.dom)}<br><span class="vl">${esc(p.ville)}</span></span>
+  ${p.tel?`<a class="tel" href="${esc(telHref(p.tel))}">Appeler · ${esc(p.tel)}</a>`:""}</div>
+  ${p.statut||p.c!=="vide"?`<p class="cur">${swatch(p.c)} Statut actuel : ${esc(p.statut||ST[p.c].lab)}</p>`:""}`; }
+function notesBox(){ return `<div class="notes"><label class="f">Notes (ajoutées au statut dans le Sheets)</label><textarea id="nts" placeholder="Un prénom, un créneau, une info">${esc(C.notes)}</textarea></div>`; }
+function bindNotes(){ const t=document.getElementById("nts"); if(t) t.oninput=()=>C.notes=t.value; }
+function bindNav(){
+  const bk=document.getElementById("back"); if(bk) bk.onclick=()=>{ const h=hist.pop(); if(h){ cur=h.cur; Object.assign(C,{objections:h.objections,ahbon:h.ahbon,feu:h.feu,pitched:h.pitched,etape:h.etape}); C.chemin.pop(); render(); } else { cur="fiche"; render(); } };
+  const qt=document.getElementById("quit"); if(qt) qt.onclick=()=>{ C=null; cur="pick"; render(); };
+}
+
+/* ---------- Écrans ---------- */
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===tab));
+  if(tab==="journal") return renderJournal();
+  if(tab==="stats") return renderStats();
+  if(cur==="pick") return renderPick();
+  if(cur==="fiche") return renderFiche();
+  if(cur==="verrou"||cur.startsWith("fin_")) return renderEnd();
+  const n=N[cur](); const st=n.step!==undefined?n.step:C.etape; const nb=C.objections.length;
+  const pips=nb?` · ${nb} objection${nb>1?"s":""}`:"";
+  app.innerHTML = rail(st)+head()+`<div class="step">${n.step!==undefined?STEPS[st]:"Objection"}${pips}</div>
+    <div class="say"><small>Tu dis</small>${n.say}</div>${n.tip?`<p class="tip">${esc(n.tip)}</p>`:""}
+    <div class="ask">Il répond</div>
+    <div class="btns">${n.btns.map((b,i)=>`<button class="b ${b.cls}" data-i="${i}"><span class="dot"></span>${b.t}</button>`).join("")}</div>
+    ${notesBox()}
+    <div class="nav"><button class="ghost" id="back">Revenir d'un cran</button><button class="ghost" id="quit">Abandonner cet appel</button></div>`;
+  app.querySelectorAll(".b").forEach(el=>el.onclick=()=>{ const b=n.btns[+el.dataset.i]; go(b.go,b.k); });
+  bindNotes(); bindNav();
+}
+function renderFiche(){
+  const p=C.p, d=SCRIPTS[p.dom];
+  app.innerHTML = `<div class="fiche" style="--dc:${DOM_COL[p.dom]}">
+      <div class="who"><span><b style="font-size:22px">${esc(p.nom)}</b><br><span class="vl">${esc(p.ville)}${p.tel?" · "+esc(p.tel):""}</span></span></div>
+      ${p.statut||p.c!=="vide"?`<p class="cur">${swatch(p.c)} Statut actuel : ${esc(p.statut||ST[p.c].lab)}</p>`:""}
+      <div class="domhead"><small>Domaine d'expertise</small>${esc(d.label)}</div>
+      <dl class="fd">
+        <dt>La scène du hook</dt><dd>Hier soir, tu as cherché un avocat ${V(d.hook)}</dd>
+        <dt>Pourquoi maintenant</dt><dd>${esc(d.pourquoi.charAt(0).toUpperCase()+d.pourquoi.slice(1))}</dd>
+        <dt>Ce qu'il gagne</dt><dd>${V(d.promesse)}.</dd>
+        <dt>Son objection typique</dt><dd>${esc(d.obj[0])} → ${esc(d.obj[1])}</dd>
+        <dt>À savoir</dt><dd>${esc(d.asavoir)}</dd>
+      </dl>
+      <label class="f">Changer de script si le domaine n'est pas le bon</label>
+      <select id="dsel">${DOM_ORDER.map(k=>`<option value="${k}"${k===p.dom?" selected":""}>${esc(SCRIPTS[k].label)}</option>`).join("")}</select>
+    </div>
+    ${p.tel?`<a class="tel big2" href="${esc(telHref(p.tel))}" id="callgo">Appeler · ${esc(p.tel)} et ouvrir le script</a>`:""}
+    <button class="big" id="go">${p.tel?"Ouvrir le script sans appeler":"Ouvrir le script"}</button>
+    <div class="nav"><button class="ghost" id="quit">Revenir à la liste</button></div>`;
+  document.getElementById("dsel").onchange=e=>{ p.dom=e.target.value; renderFiche(); };
+  document.getElementById("go").onclick=()=>startCall();
+  const cg=document.getElementById("callgo"); if(cg) cg.onclick=()=>setTimeout(startCall,50);
+  document.getElementById("quit").onclick=()=>{ C=null; cur="pick"; render(); };
+}
+function fmtDt(v){ if(!v) return ""; const d=new Date(v); if(isNaN(d)) return v; return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
+function renderEnd(){
+  const key=endKey(cur), E=ENDS[key];
+  const sub={mail:" (mail)",nrp:" (pas de réponse)",raccroche:" (a raccroché)",faux:" (faux numéro)"}[key]||"";
+  app.innerHTML = rail(key==="rdv"?5:undefined)+head()+
+    `<div class="end" style="background:${ST[E.k].css}">${ST[E.k].lab}${sub}</div><p class="tip" style="font-size:16px">${E.txt}</p>
+    ${key==="rdv"?`<div class="checks">${["Le créneau répété à voix haute","Son mail, répété lettre par lettre","L'invitation envoyée","Il clique sur « Oui » pendant l'appel","Le verrou : « vous serez là ? »"].map(t=>`<label><input type="checkbox"> ${t}</label>`).join("")}</div>`:""}
+    ${E.mail?`<label class="f">Son adresse mail</label><input type="text" id="ml" placeholder="maitre@cabinet.fr">`:""}
+    ${E.dt?`<label class="f">${E.dt}</label><input type="datetime-local" id="dt">`:""}
+    ${notesBox()}
+    <button class="big" id="save">Enregistrer dans le Sheets et prospect suivant</button>
+    <button class="big alt" id="stop">Enregistrer et m'arrêter ici (jaune)</button>
+    <div id="werr" class="err"></div>
+    <div class="nav"><button class="ghost" id="back">Revenir d'un cran</button></div>`;
+  bindNotes(); bindNav();
+  const sv=document.getElementById("save"), sp=document.getElementById("stop"), boxes=[...app.querySelectorAll(".checks input")], dtI=document.getElementById("dt");
+  const chk=()=>{ const ok=(!boxes.length||boxes.every(b=>b.checked))&&(!E.need||(dtI&&dtI.value)); sv.disabled=sp.disabled=!ok||busy; };
+  boxes.forEach(b=>b.onchange=chk); if(dtI) dtI.oninput=chk; chk();
+  const save=async stopHere=>{
+    if(!live()){ document.getElementById("werr").textContent="Google Sheets n'est pas branché sur cette page : rien n'a été écrit."; return; }
+    busy=true; sv.disabled=sp.disabled=true; (stopHere?sp:sv).textContent="Écriture dans le Google Sheets…";
+    const p=C.p, d=fmtDt(dtI&&dtI.value), m=(document.getElementById("ml")||{value:""}).value.trim();
+    let statut=E.fmt(d,m); if(C.notes.trim()) statut+=" · "+C.notes.trim().replace(/\s+/g," ");
+    try{
+      await write(p, statut, stopHere?"ici":E.k);
+      const O=OBJ();
+      APPELS.push({id:C.id,row:p.row,nom:p.nom,ville:p.ville,dom:p.dom,debut:C.debut,fin:new Date().toISOString(),res:key,k:E.k,statut,etape:key==="rdv"?"RDV":STEPS[C.etape],ahbon:C.ahbon,feu:C.feu,objections:C.objections.map(o=>(O[o]||{}).t||o),chemin:C.chemin}); saveLocal();
+      busy=false; const i=P.indexOf(p); C=null; cur="pick"; render();
+      if(!stopHere){ const nx=P.slice(i+1).find(x=>x.c==="vide"); if(nx){ const el=app.querySelector(`.m[data-r="${nx.row}"]`); if(el) el.scrollIntoView({block:"center"}); } }
+    }catch(e){
+      busy=false; sv.textContent="Enregistrer dans le Sheets et prospect suivant"; sp.textContent="Enregistrer et m'arrêter ici (jaune)"; chk();
+      document.getElementById("werr").textContent = e&&e.code==="moved" ? "Les lignes du Sheets ont bougé depuis le chargement : rien n'a été écrit. Clique sur « Actualiser » en haut, puis rouvre ce prospect."
+        : e&&(e.code==="server_unavailable"||e.code==="upstream_error") ? "Pas de réponse claire du Google Sheets : vérifie la ligne dans le Sheets avant de réessayer."
+        : errMsg(e);
+    }
+  };
+  sv.onclick=()=>save(false); sp.onclick=()=>save(true);
+}
+let fdom="tous";
+function renderPick(){
+  const cnt=k=>P.filter(p=>p.c===k||(k==="rappel"&&p.c==="ici"&&guess(p.statut)==="rappel")).length;
+  const ici=P.find(p=>p.c==="ici");
+  const list=P.filter(p=>(filtre==="tous"||p.c===filtre||(p.c==="ici"&&guess(p.statut)===filtre))&&(fdom==="tous"||p.dom===fdom)&&(!q||(p.nom+" "+p.ville).toLowerCase().includes(q.toLowerCase())));
+  const today=new Date().toISOString().slice(0,10), auj=APPELS.filter(a=>a.fin.slice(0,10)===today);
+  const dc={}; P.forEach(p=>dc[p.dom]=(dc[p.dom]||0)+1);
+  app.innerHTML = `<div class="kpi" style="margin-top:14px">
+      <div style="border-top-color:var(--line)"><b>${auj.length}</b><span>appels aujourd'hui</span></div>
+      <div style="border-top-color:var(--vert)"><b>${cnt("rdv")}</b><span>RDV R1</span></div>
+      <div style="border-top-color:var(--bleu)"><b>${cnt("rappel")}</b><span>à rappeler</span></div>
+      <div style="border-top-color:var(--orange)"><b>${cnt("recontacte")}</b><span>me recontactent</span></div>
+      <div style="border-top-color:var(--line)"><b>${cnt("vide")}</b><span>à appeler</span></div></div>
+    ${ici?`<div class="resume"><span>${swatch("ici")} Arrêté à <b>${esc(ici.nom)}</b></span><button id="goici">Reprendre ici</button></div>`:""}
+    <h2>Qui tu appelles ?</h2>
+    <input type="search" id="q" placeholder="Nom ou ville" value="${esc(q)}">
+    <div class="filters">${["tous",...ORDER].map(k=>`<button data-f="${k}" class="${filtre===k?'on':''}">${k==="tous"?"Tous":swatch(k)+ST[k].lab}</button>`).join("")}</div>
+    <div class="filters">${["tous",...DOM_ORDER.filter(k=>dc[k])].map(k=>`<button data-d="${k}" class="${fdom===k?'on':''}">${k==="tous"?"Tous domaines":`<span class="sw" style="background:${DOM_COL[k]}"></span>${esc(SCRIPTS[k].label)} · ${dc[k]}`}</button>`).join("")}</div>
+    <div class="list">${P.length?list.map(p=>`<button class="m${p.c==="ici"?" here":""}" data-r="${p.row}"><span class="bar" style="background:${ST[p.c].css}"></span>
+      <span><span class="nm">${esc(p.nom)}</span> ${domChip(p.dom)}<br><span class="vl">${esc(p.ville)} · ${esc(p.tel)}</span></span>
+      <span class="badge">${esc(p.statut||ST[p.c].lab)}</span></button>`).join("")||'<p class="empty">Aucun prospect ne correspond.</p>'
+      :`<p class="empty">${live()?"Aucun prospect chargé.":"Pas encore branchée au Google Sheets : colle l'adresse du script Google dans config.js (voir LISEZ-MOI), puis recharge la page."}</p>`}</div>`;
+  const qi=document.getElementById("q"); qi.oninput=()=>{ q=qi.value; const pos=qi.selectionStart; renderPick(); const n=document.getElementById("q"); n.focus(); n.setSelectionRange(pos,pos); };
+  app.querySelectorAll(".filters button[data-f]").forEach(b=>b.onclick=()=>{ filtre=b.dataset.f; renderPick(); });
+  app.querySelectorAll(".filters button[data-d]").forEach(b=>b.onclick=()=>{ fdom=b.dataset.d; renderPick(); });
+  app.querySelectorAll(".m").forEach(b=>b.onclick=()=>{ const p=P.find(x=>x.row===+b.dataset.r); if(p) openFiche(p); });
+  const gi=document.getElementById("goici"); if(gi) gi.onclick=()=>{ filtre="tous"; fdom="tous"; q=""; renderPick(); const el=app.querySelector(`.m[data-r="${ici.row}"]`); if(el) el.scrollIntoView({block:"center"}); };
+}
+function renderJournal(){
+  const l=APPELS.slice().sort((a,b)=>a.fin<b.fin?1:-1);
+  app.innerHTML=`<h2>Journal des appels</h2><p class="tip">Gardé sur ce navigateur. Le statut, lui, est dans le Google Sheets.</p>`+(l.length?`<div class="log">${l.map(a=>`<div class="e" style="border-left-color:${ST[a.k]?ST[a.k].css:"var(--line)"}">
+    <div class="h"><b>${esc(a.nom)}</b><span class="badge">${esc(a.statut)}</span></div>
+    <div style="color:var(--txt3);font-size:13px;margin-top:4px">${esc(fmtDt(a.fin))} · ${esc(a.ville)}${a.dom&&SCRIPTS[a.dom]?" · "+esc(SCRIPTS[a.dom].label):""} · arrêté à ${esc(a.etape)}${a.objections.length?" · "+esc(a.objections.join(", ")):""}</div></div>`).join("")}</div>`:'<p class="empty">Pas encore d\'appel enregistré depuis cette page.</p>');
+}
+function renderStats(){
+  const A=APPELS, t=A.length;
+  if(!t){ app.innerHTML='<h2>Stats</h2><p class="empty">Les stats apparaissent après le premier appel enregistré depuis cette page.</p>'; return; }
+  const reach=i=>A.filter(a=>a.res==="rdv"||STEPS.indexOf(a.etape)>=i).length;
+  const funnel=[["Appels",t],["Quelqu'un décroche",A.filter(a=>!["nrp","faux"].includes(a.res)&&!(a.chemin||[]).includes("repondeur")).length],["Hook dit",reach(1)],["« Ah bon ? »",A.filter(a=>a.ahbon).length],["Ticket dit",reach(2)],["Pitch dit",reach(3)],["« Plutôt le deuxième »",A.filter(a=>a.feu).length],["RDV R1",A.filter(a=>a.res==="rdv").length]];
+  const oc={}; A.forEach(a=>a.objections.forEach(o=>oc[o]=(oc[o]||0)+1)); const ob=Object.entries(oc).sort((a,b)=>b[1]-a[1]);
+  const bd={}; A.forEach(a=>{ if(!a.dom) return; bd[a.dom]=bd[a.dom]||[0,0]; bd[a.dom][0]++; if(a.res==="rdv") bd[a.dom][1]++; });
+  const bar=(lab,v,max,suf="")=>`<div class="row"><span>${esc(lab)}</span><span class="tr"><i style="width:${max?Math.round(v/max*100):0}%"></i></span><b>${v}${suf}</b></div>`;
+  app.innerHTML=`<h2>Où tu perds du monde</h2><div class="bars">${funnel.map(([l,v])=>bar(l,v,t)).join("")}</div>
+    <h2>RDV par domaine</h2><div class="bars">${Object.entries(bd).sort((a,b)=>b[1][0]-a[1][0]).map(([k,[n,r]])=>bar(SCRIPTS[k].label+" ("+n+" appels)",r,n)).join("")}</div>
+    <h2>Objections les plus fréquentes</h2>${ob.length?`<div class="bars">${ob.map(([l,v])=>bar(l,v,ob[0][1])).join("")}</div>`:'<p class="empty">Aucune pour l\'instant.</p>'}`;
+}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{ tab=b.dataset.t; render(); });
+render();
+/* Temps réel : relecture du Sheets toutes les 30 s (60 s via claude.ai), et dès que tu reviens sur la page. */
+setInterval(()=>{ if(!document.hidden&&cur==="pick") load(true); }, API?30000:60000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&cur==="pick") load(true); });
+if(API){ load(); }
+else (async()=>{
+  try{ mcp = window.claude&&window.claude.use ? await window.claude.use("mcp") : null; }catch(e){ mcp=null; }
+  if(!mcp){ setSync("Pas branchée au Google Sheets : renseigne config.js (voir LISEZ-MOI.txt) ou ouvre la page sur claude.ai.", true); render(); return; }
+  load();
+})();
+}
+</script>
+</body>
+</html>
