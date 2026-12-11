@@ -77,6 +77,10 @@ label.f{display:block;font-size:13px;color:var(--txt2);margin:12px 0 4px}
 .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .kpi div{background:#fff;border-radius:10px;padding:12px;border:2px solid var(--line);border-top-width:6px}
 .kpi b{display:block;font-size:26px}.kpi span{font-size:13px;color:var(--txt2)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px;padding:10px;background:#fff;border:2px dashed var(--line);border-radius:12px}
+.quick>span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);margin-right:4px}
+.quick button{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:14px;color:var(--txt)}
+.quick button.on{border-color:var(--noir);font-weight:600}
 .resume{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;border:2px solid var(--noir);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:15px}
 .resume button{background:var(--noir);color:var(--creme);border:none;border-radius:8px;padding:8px 12px;font-size:14px}
 .bars{display:grid;gap:6px}
@@ -372,7 +376,7 @@ function OBJ_KEYS(){ const save=C; C={p:{dom:"generaliste",ville:""}}; const o=O
 
 /* Fin d'appel → couleur et statut écrits dans le Google Sheets. */
 const ENDS = {
-  rdv:{k:"rdv",dt:"Date et heure du RDV R1",need:true,txt:"Avant de raccrocher, tout coché.",fmt:d=>"RDV R1 : "+d},
+  rdv:{k:"rdv",dt:"Date et heure du RDV R1",txt:"La liste ci-dessous est un aide-mémoire : tu peux enregistrer même si tout n'est pas coché.",fmt:d=>"RDV R1"+(d?" : "+d:"")},
   rappel:{k:"rappel",dt:"Date et heure du rappel",txt:"Note le créneau. Si rien de précis, mets 18h30.",fmt:d=>"A rappeler"+(d?" : "+d:"")},
   mail:{k:"rappel",dt:"Date et heure du rappel",mail:true,txt:"Note l'adresse exacte. Tu envoies aujourd'hui et tu rappelles à l'heure dite.",fmt:(d,m)=>"A rappeler (mail envoyé"+(m?" à "+m:"")+")"+(d?" : "+d:"")},
   nrp:{k:"rappel",dt:"Prochain essai",txt:"Personne n'a décroché. Retente à un autre moment.",fmt:d=>"A rappeler (pas de réponse)"+(d?" : "+d:"")},
@@ -396,6 +400,10 @@ function go(id,k){
   if(N[id]){ const n=N[id](); if(n.pitch) C.pitched=true; if(n.step!==undefined) C.etape=Math.max(C.etape,n.step); }
   render(); window.scrollTo(0,0);
 }
+/* Statut direct, à tout moment de l'appel : jamais bloqué par le script. */
+const QUICK=[["rdv","verrou","RDV R1"],["rappel","fin_rappel","À rappeler"],["rappel","fin_nrp","Pas de réponse"],["recontacte","fin_recontacte","Il me recontacte"],["non","fin_non","Pas intéressé"]];
+function quickBar(){ return `<div class="quick"><span>Statut direct</span>${QUICK.map(([k,go,l])=>`<button data-q="${go}"${cur===go?' class="on"':""}><span class="sw" style="background:${ST[k].css}"></span>${l}</button>`).join("")}</div>`; }
+function bindQuick(){ app.querySelectorAll(".quick button").forEach(b=>b.onclick=()=>{ if(cur==="fiche") startCall(); go(b.dataset.q); }); }
 const swatch = k => `<span class="sw" style="background:${ST[k].css}"></span>`;
 function rail(step){ return `<div class="rail">${STEPS.map((s,i)=>`<div class="${step===undefined?'':i<step?'done':i===step?'on':''}" title="${s}"></div>`).join("")}</div>`; }
 const telHref = t => "tel:"+String(t).split("/")[0].replace(/[^\d+]/g,"");
@@ -419,14 +427,14 @@ function render(){
   if(cur==="verrou"||cur.startsWith("fin_")) return renderEnd();
   const n=N[cur](); const st=n.step!==undefined?n.step:C.etape; const nb=C.objections.length;
   const pips=nb?` · ${nb} objection${nb>1?"s":""}`:"";
-  app.innerHTML = rail(st)+head()+`<div class="step">${n.step!==undefined?STEPS[st]:"Objection"}${pips}</div>
+  app.innerHTML = rail(st)+head()+quickBar()+`<div class="step">${n.step!==undefined?STEPS[st]:"Objection"}${pips}</div>
     <div class="say"><small>Tu dis</small>${n.say}</div>${n.tip?`<p class="tip">${esc(n.tip)}</p>`:""}
     <div class="ask">Il répond</div>
     <div class="btns">${n.btns.map((b,i)=>`<button class="b ${b.cls}" data-i="${i}"><span class="dot"></span>${b.t}</button>`).join("")}</div>
     ${notesBox()}
     <div class="nav"><button class="ghost" id="back">Revenir d'un cran</button><button class="ghost" id="quit">Abandonner cet appel</button></div>`;
   app.querySelectorAll(".b").forEach(el=>el.onclick=()=>{ const b=n.btns[+el.dataset.i]; go(b.go,b.k); });
-  bindNotes(); bindNav();
+  bindNotes(); bindNav(); bindQuick();
 }
 function renderFiche(){
   const p=C.p, d=SCRIPTS[p.dom];
@@ -446,9 +454,10 @@ function renderFiche(){
     </div>
     ${p.tel?`<a class="tel big2" href="${esc(telHref(p.tel))}" id="callgo">Appeler · ${esc(p.tel)} et ouvrir le script</a>`:""}
     <button class="big" id="go">${p.tel?"Ouvrir le script sans appeler":"Ouvrir le script"}</button>
+    ${quickBar()}
     <div class="nav"><button class="ghost" id="quit">Revenir à la liste</button></div>`;
   document.getElementById("dsel").onchange=e=>{ p.dom=e.target.value; renderFiche(); };
-  document.getElementById("go").onclick=()=>startCall();
+  document.getElementById("go").onclick=()=>startCall(); bindQuick();
   const cg=document.getElementById("callgo"); if(cg) cg.onclick=()=>setTimeout(startCall,50);
   document.getElementById("quit").onclick=()=>{ C=null; cur="pick"; render(); };
 }
@@ -456,7 +465,7 @@ function fmtDt(v){ if(!v) return ""; const d=new Date(v); if(isNaN(d)) return v;
 function renderEnd(){
   const key=endKey(cur), E=ENDS[key];
   const sub={mail:" (mail)",nrp:" (pas de réponse)",raccroche:" (a raccroché)",faux:" (faux numéro)"}[key]||"";
-  app.innerHTML = rail(key==="rdv"?5:undefined)+head()+
+  app.innerHTML = rail(key==="rdv"?5:undefined)+head()+quickBar()+
     `<div class="end" style="background:${ST[E.k].css}">${ST[E.k].lab}${sub}</div><p class="tip" style="font-size:16px">${E.txt}</p>
     ${key==="rdv"?`<div class="checks">${["Le créneau répété à voix haute","Son mail, répété lettre par lettre","L'invitation envoyée","Il clique sur « Oui » pendant l'appel","Le verrou : « vous serez là ? »"].map(t=>`<label><input type="checkbox"> ${t}</label>`).join("")}</div>`:""}
     ${E.mail?`<label class="f">Son adresse mail</label><input type="text" id="ml" placeholder="maitre@cabinet.fr">`:""}
@@ -466,9 +475,9 @@ function renderEnd(){
     <button class="big alt" id="stop">Enregistrer et m'arrêter ici (jaune)</button>
     <div id="werr" class="err"></div>
     <div class="nav"><button class="ghost" id="back">Revenir d'un cran</button></div>`;
-  bindNotes(); bindNav();
+  bindNotes(); bindNav(); bindQuick();
   const sv=document.getElementById("save"), sp=document.getElementById("stop"), boxes=[...app.querySelectorAll(".checks input")], dtI=document.getElementById("dt");
-  const chk=()=>{ const ok=(!boxes.length||boxes.every(b=>b.checked))&&(!E.need||(dtI&&dtI.value)); sv.disabled=sp.disabled=!ok||busy; };
+  const chk=()=>{ sv.disabled=sp.disabled=busy; };
   boxes.forEach(b=>b.onchange=chk); if(dtI) dtI.oninput=chk; chk();
   const save=async stopHere=>{
     if(!live()){ document.getElementById("werr").textContent="Google Sheets n'est pas branché sur cette page : rien n'a été écrit."; return; }
